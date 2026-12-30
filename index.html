@@ -93,14 +93,14 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const uid=()=>'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const bal=id=>S.tx.reduce((s,t)=>s+(t.kid===id?(t.type==='earn'?t.cents:-t.cents):0),0);
 const noon=t=>{const d=new Date(t);return new Date(d.getFullYear(),d.getMonth(),d.getDate(),12).getTime()};
-function nextMon(t){const d=new Date(noon(t));d.setDate(d.getDate()+((1-d.getDay()+7)%7||7));return d.getTime()}
-function lastMon(t){const d=new Date(noon(t));d.setDate(d.getDate()-((d.getDay()-1+7)%7));return d.getTime()}
+function nextPay(t){const d=new Date(noon(t));d.setDate(d.getDate()+((6-d.getDay()+7)%7||7));return d.getTime()}
+function lastPay(t){const d=new Date(noon(t));d.setDate(d.getDate()-((d.getDay()-6+7)%7));return d.getTime()}
 function catchUp(){
   let posted=0,now=Date.now();
   S.kids.forEach(k=>{
-    if(!k.last)k.last=lastMon(now)-6048e5;
+    if(!k.last)k.last=lastPay(now)-6048e5;
     for(let g=0;g<300;g++){
-      const due=nextMon(k.last);
+      const due=nextPay(k.last);
       if(due>now)break;
       if(k.age>0){S.tx.push({id:uid(),kid:k.id,cents:k.age*100,type:'earn',note:'Weekly allowance',at:due});posted++}
       k.last=due;
@@ -117,7 +117,7 @@ function render(){
         <input class="age" type="number" inputmode="numeric" value="${k.age||''}" placeholder="age" onchange="setAge('${k.id}',this.value)">
       </div>
       <div class="bal${b<0?' neg':''}">${money(b)}</div>
-      <div class="sub">${k.age?money(k.age*100)+' every Monday':'Set age for weekly allowance'}</div>
+      <div class="sub">${k.age?money(k.age*100)+' every Saturday':'Set age for weekly allowance'}</div>
       <div class="row">
         <button class="e" onclick="openSheet('${k.id}','earn')">+ Earn</button>
         <button class="s" onclick="openSheet('${k.id}','spend')">− Spend</button>
