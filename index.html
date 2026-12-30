@@ -54,11 +54,20 @@ ul{list-style:none;margin:0;padding:0}
 #toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,20px);z-index:20;background:rgba(30,30,32,.95);color:#fff;border-radius:12px;padding:12px 16px;display:flex;gap:14px;align-items:center;opacity:0;pointer-events:none;transition:.25s}
 #toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 #toast button{background:0;color:#4da3ff;font-weight:700;padding:4px;min-height:0}
+.foot{display:flex;gap:10px;margin:18px 0 0}
+.foot button{flex:1;font-size:15px;color:var(--blue);background:var(--card)}
+.resetbtn{width:100%;margin-top:10px;font-size:15px;color:var(--red);background:var(--card)}
 </style>
 </head>
 <body>
 <h1>Allowance</h1>
 <div id="app"></div>
+<div class="foot">
+  <button onclick="exportData()">Export backup</button>
+  <button onclick="$('file').click()">Import backup</button>
+  <input id="file" type="file" hidden onchange="importData(this)">
+</div>
+<button class="resetbtn" onclick="resetAll()">Reset all data</button>
 <div id="back" onclick="closeSheet()"></div>
 <form id="sheet" onsubmit="return saveTx(event)">
   <h2 id="st"></h2>
@@ -173,6 +182,39 @@ function toast(msg,undo){
   const s=document.createElement('span');s.textContent=msg;el.appendChild(s);
   if(undo){const b=document.createElement('button');b.textContent='Undo';b.onclick=()=>{undo();el.classList.remove('on')};el.appendChild(b)}
   el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('on'),6000);
+}
+function exportData(){
+  const data=JSON.stringify(S,null,2),name='allowance-'+new Date().toISOString().slice(0,10)+'.json';
+  const file=new File([data],name,{type:'application/json'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+    navigator.share({files:[file],title:'Allowance backup'}).then(()=>toast('Backup shared')).catch(e=>{if(e.name!=='AbortError')dl(data,name)});
+  }else dl(data,name);
+}
+function dl(data,name){
+  const url=URL.createObjectURL(new Blob([data],{type:'application/json'}));
+  const a=document.createElement('a');a.href=url;a.download=name;
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  toast('Saved to Files');
+}
+function importData(input){
+  const f=input.files&&input.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{
+    try{
+      const inc=JSON.parse(r.result);
+      if(!inc||!Array.isArray(inc.kids)||!Array.isArray(inc.tx))throw 0;
+      S=inc;catchUp();save();render();toast('Backup restored');
+    }catch(e){toast('Could not read that file')}
+    input.value='';
+  };
+  r.readAsText(f);
+}
+function resetAll(){
+  if(!confirm('Delete all kids and transactions? This cannot be undone.'))return;
+  S={kids:[{id:'k1',name:'Kid 1',age:0,last:0},{id:'k2',name:'Kid 2',age:0,last:0}],tx:[]};
+  opened={};cur={};catchUp();save();render();
+  toast('All data reset');
 }
 const posted=catchUp();save();render();
 if(posted)toast(posted+' weekly deposit'+(posted>1?'s':'')+' posted');
