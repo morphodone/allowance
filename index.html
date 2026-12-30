@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Allowance">
+<meta name="theme-color" content="#f2f2f7">
+<title>Allowance</title>
+<style>
+:root{--bg:#f2f2f7;--card:#fff;--tx:#000;--tx2:#6c6c70;--tx3:#8e8e93;--sep:rgba(60,60,67,.12);--fill:rgba(118,118,128,.12);--blue:#007aff;--green:#248a3d;--red:#d70015;--gbg:rgba(52,199,89,.14);--rbg:rgba(255,59,48,.14)}
+@media(prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--tx:#fff;--tx2:#98989d;--sep:rgba(84,84,88,.6);--fill:rgba(118,118,128,.24);--blue:#0a84ff;--green:#30d158;--red:#ff453a;--gbg:rgba(48,209,88,.16);--rbg:rgba(255,69,58,.16)}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg)}
+body{max-width:560px;margin:0 auto;padding:0 16px calc(40px + env(safe-area-inset-bottom));background:var(--bg);color:var(--tx);font:17px/1.35 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;overscroll-behavior-y:none}
+h1{font-size:30px;letter-spacing:-.02em;margin:calc(12px + env(safe-area-inset-top)) 0 14px}
+.card{background:var(--card);border-radius:16px;padding:16px;margin-bottom:14px}
+.head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.name{flex:1;min-width:0;border:0;background:0;font-size:17px;font-weight:600;color:var(--tx);padding:0}
+.age{width:64px;border:0;background:var(--fill);border-radius:999px;padding:6px 8px;font-size:14px;font-weight:600;color:var(--tx2);text-align:center}
+.bal{font-size:40px;font-weight:700;letter-spacing:-.03em;margin:10px 0 2px;font-variant-numeric:tabular-nums}
+.bal.neg{color:var(--red)}
+.sub{font-size:13px;color:var(--tx3)}
+.row{display:flex;gap:10px;margin-top:14px}
+button{border:0;border-radius:12px;padding:13px;font:inherit;font-weight:600;background:var(--fill);color:var(--tx);min-height:48px}
+.row button{flex:1}
+.e{color:var(--green);background:var(--gbg)}
+.s{color:var(--red);background:var(--rbg)}
+details{margin-top:14px;border-top:1px solid var(--sep)}
+summary{color:var(--blue);font-weight:600;padding:12px 0;list-style:none;display:flex;justify-content:space-between}
+summary::-webkit-details-marker{display:none}
+summary span{color:var(--tx2);background:var(--fill);border-radius:999px;padding:1px 8px;font-size:13px}
+ul{list-style:none;margin:0;padding:0}
+.tx{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--sep)}
+.grow{flex:1;min-width:0}
+.n{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.w{font-size:12px;color:var(--tx3)}
+.a{font-weight:600;font-variant-numeric:tabular-nums}
+.a.earn{color:var(--green)}
+.a.spend{color:var(--red)}
+.x{background:0;color:var(--tx3);padding:8px;min-height:0;font-size:15px}
+.none{padding:12px 0;color:var(--tx3);font-size:14px}
+#back{position:fixed;inset:0;background:rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:.25s;z-index:9}
+#back.on{opacity:1;pointer-events:auto}
+#sheet{position:fixed;left:0;right:0;bottom:0;z-index:10;margin:0 auto;max-width:560px;background:var(--card);border-radius:16px 16px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));transform:translateY(105%);visibility:hidden;transition:transform .32s cubic-bezier(.32,.72,0,1),visibility .32s}
+#sheet.on{transform:none;visibility:visible}
+#sheet h2{margin:0 0 10px;font-size:20px;text-align:center}
+#amt{width:100%;border:0;background:0;font-size:44px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;padding:4px 0;color:var(--tx)}
+#hint{text-align:center;font-size:13px;color:var(--tx3);margin:0 0 12px;min-height:16px}
+#hint.neg{color:var(--red)}
+#note,#when{width:100%;border:0;background:var(--fill);border-radius:10px;padding:13px;font:inherit;margin-bottom:10px;color:var(--tx)}
+#sheet .row{margin-top:6px}
+.primary{background:var(--blue);color:#fff}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,20px);z-index:20;background:rgba(30,30,32,.95);color:#fff;border-radius:12px;padding:12px 16px;display:flex;gap:14px;align-items:center;opacity:0;pointer-events:none;transition:.25s}
+#toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#toast button{background:0;color:#4da3ff;font-weight:700;padding:4px;min-height:0}
+</style>
+</head>
+<body>
+<h1>Allowance</h1>
+<div id="app"></div>
+<div id="back" onclick="closeSheet()"></div>
+<form id="sheet" onsubmit="return saveTx(event)">
+  <h2 id="st"></h2>
+  <input id="amt" inputmode="decimal" placeholder="0.00" autocomplete="off">
+  <p id="hint"></p>
+  <input id="note" placeholder="Note" maxlength="60" autocomplete="off">
+  <input id="when" type="datetime-local">
+  <div class="row">
+    <button type="button" onclick="closeSheet()">Cancel</button>
+    <button type="submit" class="primary">Save</button>
+  </div>
+</form>
+<div id="toast"></div>
+<script>
+const $=i=>document.getElementById(i),KEY='allowance';
+let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+S=S||{kids:[{id:'k1',name:'Kid 1',age:0,last:0},{id:'k2',name:'Kid 2',age:0,last:0}],tx:[]};
+S.tx=S.tx||[];
+let opened={},cur={};
+const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
+const money=c=>(c<0?'−':'')+'$'+(Math.abs(c)/100).toFixed(2);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const uid=()=>'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const bal=id=>S.tx.reduce((s,t)=>s+(t.kid===id?(t.type==='earn'?t.cents:-t.cents):0),0);
+const noon=t=>{const d=new Date(t);return new Date(d.getFullYear(),d.getMonth(),d.getDate(),12).getTime()};
+function nextMon(t){const d=new Date(noon(t));d.setDate(d.getDate()+((1-d.getDay()+7)%7||7));return d.getTime()}
+function lastMon(t){const d=new Date(noon(t));d.setDate(d.getDate()-((d.getDay()-1+7)%7));return d.getTime()}
+function catchUp(){
+  let posted=0,now=Date.now();
+  S.kids.forEach(k=>{
+    if(!k.last)k.last=lastMon(now)-6048e5;
+    for(let g=0;g<300;g++){
+      const due=nextMon(k.last);
+      if(due>now)break;
+      if(k.age>0){S.tx.push({id:uid(),kid:k.id,cents:k.age*100,type:'earn',note:'Weekly allowance',at:due});posted++}
+      k.last=due;
+    }
+  });
+  return posted;
+}
+function render(){
+  $('app').innerHTML=S.kids.map(k=>{
+    const b=bal(k.id),list=S.tx.filter(t=>t.kid===k.id).sort((a,b)=>b.at-a.at);
+    return `<section class="card">
+      <div class="head">
+        <input class="name" value="${esc(k.name)}" onchange="setName('${k.id}',this.value)">
+        <input class="age" type="number" inputmode="numeric" value="${k.age||''}" placeholder="age" onchange="setAge('${k.id}',this.value)">
+      </div>
+      <div class="bal${b<0?' neg':''}">${money(b)}</div>
+      <div class="sub">${k.age?money(k.age*100)+' every Monday':'Set age for weekly allowance'}</div>
+      <div class="row">
+        <button class="e" onclick="openSheet('${k.id}','earn')">+ Earn</button>
+        <button class="s" onclick="openSheet('${k.id}','spend')">− Spend</button>
+      </div>
+      <details${opened[k.id]?' open':''} ontoggle="opened['${k.id}']=this.open">
+        <summary>History <span>${list.length}</span></summary>
+        <ul>${list.map(t=>{
+          const d=new Date(t.at);
+          const w=d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+' · '+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+          return `<li class="tx">
+            <div class="grow"><div class="n">${esc(t.note)||(t.type==='earn'?'Earned':'Spent')}</div><div class="w">${w}</div></div>
+            <div class="a ${t.type}">${t.type==='earn'?'+':'−'}${money(Math.abs(t.cents))}</div>
+            <button class="x" onclick="del('${t.id}')">✕</button>
+          </li>`;
+        }).join('')||'<li class="none">No transactions yet</li>'}</ul>
+      </details>
+    </section>`;
+  }).join('');
+}
+function setName(id,v){const k=S.kids.find(x=>x.id===id);if(k){const n=v.trim();if(n){k.name=n;save()}}}
+function setAge(id,v){
+  const k=S.kids.find(x=>x.id===id);if(!k)return;
+  let n=parseInt(v)||0;if(n<0)n=0;if(n>25)n=25;
+  if(n!==k.age){k.age=n;const p=catchUp();save();setTimeout(render,0);if(p)toast(p+' weekly deposit'+(p>1?'s':'')+' posted')}
+}
+const loc=d=>{const p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes())};
+const parseMoney=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)&&n>0?Math.round(n*100):0};
+function openSheet(kid,type){
+  cur={kid,type};
+  $('st').textContent=type==='earn'?'Add money':'Spend money';
+  $('amt').value='';$('note').value='';$('when').value=loc(new Date());
+  $('amt').oninput=hint;hint();
+  $('back').classList.add('on');$('sheet').classList.add('on');
+  setTimeout(()=>$('amt').focus(),300);
+}
+function closeSheet(){$('back').classList.remove('on');$('sheet').classList.remove('on');if(document.activeElement)document.activeElement.blur()}
+function hint(){
+  const c=parseMoney($('amt').value);
+  if(!c){$('hint').textContent='';return}
+  const a=bal(cur.kid)+(cur.type==='earn'?c:-c);
+  $('hint').textContent='Balance after: '+money(a);
+  $('hint').className=a<0?'neg':'';
+}
+function saveTx(e){
+  e.preventDefault();
+  const c=parseMoney($('amt').value);
+  if(!c){$('amt').focus();return false}
+  const w=$('when').value?new Date($('when').value):new Date();
+  S.tx.push({id:uid(),kid:cur.kid,cents:c,type:cur.type,note:$('note').value.trim(),at:isNaN(w)?Date.now():w.getTime()});
+  opened[cur.kid]=true;
+  save();render();closeSheet();
+  return false;
+}
+function del(id){
+  const i=S.tx.findIndex(t=>t.id===id);if(i<0)return;
+  const t=S.tx.splice(i,1)[0];save();render();
+  toast('Deleted',()=>{S.tx.push(t);save();render()});
+}
+let tt;
+function toast(msg,undo){
+  const el=$('toast');el.innerHTML='';
+  const s=document.createElement('span');s.textContent=msg;el.appendChild(s);
+  if(undo){const b=document.createElement('button');b.textContent='Undo';b.onclick=()=>{undo();el.classList.remove('on')};el.appendChild(b)}
+  el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('on'),6000);
+}
+const posted=catchUp();save();render();
+if(posted)toast(posted+' weekly deposit'+(posted>1?'s':'')+' posted');
+</script>
+</body>
+</html>
